@@ -1,0 +1,160 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <iomanip>
+using namespace std;
+
+// === 1. CLASS ORANG (BASE CLASS / INDUK) ===
+class Orang {
+protected:
+    string nama;
+    string noHP;
+public:
+    Orang(string nama, string noHP) : nama(nama), noHP(noHP) {}
+    virtual ~Orang() {}
+
+    virtual void tampilkanInfo() const {
+        cout << "Nama  : " << nama << endl;
+        cout << "No HP : " << noHP << endl;
+    }
+    string getNama() const { return nama; }
+};
+
+// === 2. CLASS PELANGGAN (DERIVED CLASS / TURUNAN ORANG) ===
+class Pelanggan : public Orang {
+private:
+    string alamat;
+    string email;
+public:
+    Pelanggan(string nama, string noHP, string alamat, string email)
+        : Orang(nama, noHP), alamat(alamat), email(email) {}
+
+    // Overriding
+    void tampilkanInfo() const override {
+        Orang::tampilkanInfo();
+        cout << "Alamat: " << alamat << endl;
+        cout << "Email : " << email << endl;
+    }
+};
+
+// === 3. CLASS MENU ===
+class Menu {
+private:
+    string kodeMenu;
+    string namaMenu;
+    double harga;
+    bool tersedia;
+public:
+    Menu(string kodeMenu, string namaMenu, double harga)
+        : kodeMenu(kodeMenu), namaMenu(namaMenu), harga(harga), tersedia(true) {}
+
+    string getNamaMenu() const { return namaMenu; }
+    double getHarga() const { return harga; }
+    bool isTersedia() const { return tersedia; }
+    void setTersedia(bool status) { tersedia = status; }
+
+    void tampilkanInfo() const {
+        cout << kodeMenu << " - " << namaMenu << " - Rp" << harga
+             << " - " << (tersedia ? "Tersedia" : "Habis") << endl;
+    }
+};
+
+// === 4. CLASS PESANAN (RELASI PELANGGAN & MENU) ===
+class Pesanan {
+private:
+    Pelanggan* pelanggan; // relasi ke Pelanggan
+    Menu* menu;           // relasi ke Menu
+    string tanggalPesan;
+    int jumlah;
+    double totalBayar;
+public:
+    Pesanan(Pelanggan& pelanggan, Menu& menu, string tanggalPesan, int jumlah)
+        : pelanggan(&pelanggan), menu(&menu), tanggalPesan(tanggalPesan), jumlah(jumlah) {
+        totalBayar = menu.getHarga() * jumlah;
+    }
+
+    void prosesPesanan() {
+        if (!menu->isTersedia()) {
+            cout << "[GAGAL] Menu " << menu->getNamaMenu() << " sudah habis." << endl;
+            return;
+        }
+        menu->setTersedia(false);
+        cout << "[SUKSES] " << pelanggan->getNama() << " memesan "
+             << jumlah << "x " << menu->getNamaMenu()
+             << ". Total: Rp" << totalBayar << endl;
+    }
+
+    void tampilkanDetail() const {
+        cout << "--- Detail Pesanan ---" << endl;
+        cout << "Pelanggan : " << pelanggan->getNama() << endl;
+        cout << "Menu      : " << menu->getNamaMenu() << endl;
+        cout << "Tanggal   : " << tanggalPesan << endl;
+        cout << "Jumlah    : " << jumlah << " porsi" << endl;
+        cout << "Total     : Rp" << totalBayar << endl;
+        cout << "----------------------" << endl;
+    }
+};
+
+// === 5. CLASS SISTEM RESTORAN (PENGELOLA) ===
+class SistemRestoran {
+private:
+    vector<Pelanggan*> daftarPelanggan;
+    vector<Menu*> daftarMenu;
+public:
+    void tambahPelanggan(Pelanggan& p) { daftarPelanggan.push_back(&p); }
+    void tambahMenu(Menu& m) { daftarMenu.push_back(&m); }
+
+    void tampilkanSemuaData() const {
+        cout << "==================================================" << endl;
+        cout << "       LAPORAN SISTEM PEMESANAN MAKANAN           " << endl;
+        cout << "==================================================" << endl;
+
+        cout << "--- DAFTAR PELANGGAN ---" << endl;
+        for (int i = 0; i < daftarPelanggan.size(); i++) {
+            cout << "Pelanggan ke-" << i + 1 << ":" << endl;
+            daftarPelanggan[i]->tampilkanInfo();
+            cout << "--------------------------------------------------" << endl;
+        }
+
+        cout << "--- DAFTAR MENU ---" << endl;
+        for (auto m : daftarMenu) m->tampilkanInfo();
+        cout << "--------------------------------------------------" << endl;
+    }
+};
+
+// === MAIN ===
+int main() {
+    cout << fixed << setprecision(0);
+    cout << "==================================================" << endl;
+    cout << "    SIMULATOR SISTEM PEMESANAN MAKANAN (OOP)      " << endl;
+    cout << "==================================================" << endl << endl;
+
+    Menu menu1("M01", "Nasi Ayam Geprek", 15000);
+    Menu menu2("M02", "Mie Goreng Spesial", 20000);
+    Menu menu3("M03", "Sate Ayam", 25000);
+
+    Pelanggan pelanggan1("Vi", "081234567890", "Denpasar", "vi@email.com");
+    Pelanggan pelanggan2("Rizky Ramadhan", "081234567891", "Mataram", "rizky@email.com");
+
+    SistemRestoran sistem;
+    sistem.tambahPelanggan(pelanggan1);
+    sistem.tambahPelanggan(pelanggan2);
+    sistem.tambahMenu(menu1);
+    sistem.tambahMenu(menu2);
+    sistem.tambahMenu(menu3);
+
+    cout << "--- PROSES PEMESANAN ---" << endl;
+    Pesanan pesanan1(pelanggan1, menu2, "26-12-2026", 2);
+    Pesanan pesanan2(pelanggan2, menu2, "26-12-2026", 1);
+
+    pesanan1.tampilkanDetail();
+    pesanan1.prosesPesanan(); // Sukses 2 x 20000 = 40000
+    cout << endl;
+
+    pesanan2.tampilkanDetail();
+    pesanan2.prosesPesanan(); // Gagal, menu habis
+    cout << endl;
+
+    sistem.tampilkanSemuaData();
+    return 0;
+}
